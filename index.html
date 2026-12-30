@@ -20,30 +20,38 @@
 <script>
 (function () {
   if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(function () {});
-  var box;
+  var box, offer = null, closed = false;
+  var desktop = !/Android|iPhone|iPad|iPod/i.test(navigator.userAgent);
+  var installed = window.matchMedia('(display-mode: standalone)').matches;
   function remove() { if (box) box.remove(); box = null; }
+  function show() {
+    if (box || closed || installed || !document.body) return;
+    box = document.createElement('div');
+    box.style.cssText = 'position:fixed;right:12px;bottom:calc(12px + env(safe-area-inset-bottom,0px));z-index:2147483647;display:flex;gap:4px';
+    var css = 'border:0;border-radius:24px;background:#a9571f;color:#fff;font:600 15px system-ui,sans-serif;box-shadow:0 4px 14px #0006;cursor:pointer;';
+    var go = document.createElement('button'), no = document.createElement('button');
+    go.type = no.type = 'button';
+    go.textContent = '⬇ Install App';
+    no.textContent = '✕';
+    no.setAttribute('aria-label', 'Close');
+    go.style.cssText = css + 'padding:11px 18px';
+    no.style.cssText = css + 'padding:11px 14px';
+    go.onclick = function () {
+      if (offer) { offer.prompt(); offer = null; remove(); return; }
+      alert('To install on desktop:\n\nChrome: menu ⋮ > Cast, save and share > Install page as app\nEdge: menu ⋯ > Apps > Install this site as an app\n\nUse a normal window, not Incognito or InPrivate.');
+    };
+    no.onclick = function () { closed = true; remove(); };
+    box.append(go, no);
+    document.body.appendChild(box);
+  }
   window.addEventListener('beforeinstallprompt', function (e) {
     e.preventDefault();
-    function show() {
-      remove();
-      box = document.createElement('div');
-      box.style.cssText = 'position:fixed;right:12px;bottom:calc(12px + env(safe-area-inset-bottom,0px));z-index:2147483647;display:flex;gap:4px';
-      var css = 'border:0;border-radius:24px;background:#a9571f;color:#fff;font:600 15px system-ui,sans-serif;box-shadow:0 4px 14px #0006;cursor:pointer;';
-      var go = document.createElement('button'), no = document.createElement('button');
-      go.type = no.type = 'button';
-      go.textContent = '⬇ Install App';
-      no.textContent = '✕';
-      no.setAttribute('aria-label', 'Close');
-      go.style.cssText = css + 'padding:11px 18px';
-      no.style.cssText = css + 'padding:11px 14px';
-      go.onclick = function () { remove(); e.prompt(); };
-      no.onclick = remove;
-      box.append(go, no);
-      document.body.appendChild(box);
-    }
-    if (document.body) show(); else document.addEventListener('DOMContentLoaded', show);
+    offer = e;
+    show();
   });
-  window.addEventListener('appinstalled', remove);
+  window.addEventListener('appinstalled', function () { installed = true; remove(); });
+  function start() { if (desktop || offer) show(); }
+  if (document.body) start(); else document.addEventListener('DOMContentLoaded', start);
 })();
 </script>
 </head>
